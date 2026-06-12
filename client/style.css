@@ -267,6 +267,50 @@ h1 {
   color: #667eea;
 }
 
+.share-section {
+  margin: 20px 0;
+  padding: 15px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+  border-radius: 12px;
+}
+
+.share-section p {
+  margin-bottom: 15px;
+  color: #333;
+  font-weight: 500;
+}
+
+#finalRank {
+  color: #667eea;
+  font-weight: bold;
+  font-size: 1.2em;
+}
+
+.btn-share {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  color: white;
+  margin: 0;
+}
+
+.copy-success {
+  margin-top: 10px;
+  padding: 10px;
+  background: #d4edda;
+  color: #155724;
+  border-radius: 8px;
+  font-size: 0.9em;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hidden {
+  display: none !important;
+}
+
 @media (max-width: 480px) {
   .container {
     padding: 20px;

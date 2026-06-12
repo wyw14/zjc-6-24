@@ -41,6 +41,11 @@
           <label for="playerName">输入你的名字：</label>
           <input type="text" id="playerName" placeholder="匿名玩家" maxlength="10">
         </div>
+        <div id="shareSection" class="share-section hidden">
+          <p>我的排名：<span id="finalRank">-</span></p>
+          <button id="shareBtn" class="btn btn-share">📋 复制分享成绩</button>
+          <div id="copySuccess" class="copy-success hidden">✅ 复制成功！快去分享给好友吧~</div>
+        </div>
         <button id="submitScoreBtn" class="btn btn-primary">提交成绩</button>
         <button id="playAgainBtn" class="btn btn-secondary">再玩一次</button>
       </div>

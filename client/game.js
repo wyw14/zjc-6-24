@@ -1,14 +1,14 @@
 ﻿const API_BASE_URL = 'http://localhost:6053/api';
 
 const CARD_EMOJIS = {
-  1: '馃惗',
-  2: '馃惐',
-  3: '馃惣',
-  4: '馃',
-  5: '馃',
-  6: '馃惛',
-  7: '馃惖',
-  8: '馃惃'
+  1: '🍎',
+  2: '🍊',
+  3: '🍇',
+  4: '🍓',
+  5: '🍒',
+  6: '🍋',
+  7: '🍉',
+  8: '🥝'
 };
 
 const gameBoard = document.getElementById('gameBoard');
@@ -26,6 +26,10 @@ const submitScoreBtn = document.getElementById('submitScoreBtn');
 const playAgainBtn = document.getElementById('playAgainBtn');
 const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
 const leaderboardList = document.getElementById('leaderboardList');
+const shareSection = document.getElementById('shareSection');
+const finalRankEl = document.getElementById('finalRank');
+const shareBtn = document.getElementById('shareBtn');
+const copySuccess = document.getElementById('copySuccess');
 
 let cards = [];
 let flippedCards = [];
@@ -36,6 +40,7 @@ let startTime = null;
 let elapsedTime = 0;
 let gameStarted = false;
 let isProcessing = false;
+let currentRank = null;
 
 async function initGame() {
   resetGameState();
@@ -51,6 +56,7 @@ function resetGameState() {
   elapsedTime = 0;
   gameStarted = false;
   isProcessing = false;
+  currentRank = null;
   
   if (timer) {
     clearInterval(timer);
@@ -61,6 +67,11 @@ function resetGameState() {
   movesEl.textContent = '0';
   matchedEl.textContent = '0/8';
   gameBoard.innerHTML = '';
+  
+  shareSection.classList.add('hidden');
+  copySuccess.classList.add('hidden');
+  submitScoreBtn.classList.remove('hidden');
+  playerNameInput.value = '';
 }
 
 async function fetchShuffledCards() {
@@ -69,7 +80,7 @@ async function fetchShuffledCards() {
     const data = await response.json();
     return data.cards;
   } catch (error) {
-    console.error('鑾峰彇娲楃墝鏁版嵁澶辫触:', error);
+    console.error('获取洗牌数据失败:', error);
     const fallbackCards = [];
     for (let i = 1; i <= 8; i++) {
       fallbackCards.push(i, i);
@@ -94,7 +105,7 @@ function renderCards(cardIds) {
     
     const cardFront = document.createElement('div');
     cardFront.className = 'card-face card-front';
-    cardFront.textContent = CARD_EMOJIS[cardId] || '鉂?;
+    cardFront.textContent = CARD_EMOJIS[cardId] || '❓';
     
     card.appendChild(cardBack);
     card.appendChild(cardFront);
@@ -193,7 +204,7 @@ function endGame() {
 }
 
 async function submitScore() {
-  const playerName = playerNameInput.value.trim() || '鍖垮悕鐜╁';
+  const playerName = playerNameInput.value.trim() || '匿名玩家';
   const timeInSeconds = Math.floor(elapsedTime / 1000);
 
   try {
@@ -204,20 +215,54 @@ async function submitScore() {
       },
       body: JSON.stringify({
         time: timeInSeconds,
-        playerName: playerName
+        playerName: playerName,
+        moves: moves
       })
     });
 
     const data = await response.json();
     
     if (data.success) {
-      alert(`鎭枩锛佷綘鎺掑悕绗?${data.rank} 鍚嶏紒`);
-      winModal.classList.add('hidden');
-      showLeaderboard();
+      currentRank = data.rank;
+      finalRankEl.textContent = `第 ${data.rank} 名`;
+      shareSection.classList.remove('hidden');
+      submitScoreBtn.classList.add('hidden');
     }
   } catch (error) {
-    console.error('鎻愪氦鎴愮哗澶辫触:', error);
-    alert('鎻愪氦鎴愮哗澶辫触锛岃绋嶅悗閲嶈瘯');
+    console.error('提交成绩失败:', error);
+    alert('提交成绩失败，请稍后重试');
+  }
+}
+
+async function shareScore() {
+  const playerName = playerNameInput.value.trim() || '匿名玩家';
+  const timeStr = timerEl.textContent;
+  const shareText = `🎮 我在「翻牌配对小游戏」中完成了挑战！\n\n👤 玩家：${playerName}\n⏱️ 用时：${timeStr}\n👆 步数：${moves} 步\n🏆 排名：第 ${currentRank} 名\n\n快来挑战我吧！`;
+
+  try {
+    await navigator.clipboard.writeText(shareText);
+    copySuccess.classList.remove('hidden');
+    setTimeout(() => {
+      copySuccess.classList.add('hidden');
+    }, 3000);
+  } catch (error) {
+    const textArea = document.createElement('textarea');
+    textArea.value = shareText;
+    textArea.style.position = 'fixed';
+    textArea.style.top = '-9999px';
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      copySuccess.classList.remove('hidden');
+      setTimeout(() => {
+        copySuccess.classList.add('hidden');
+      }, 3000);
+    } catch (fallbackError) {
+      console.error('复制失败:', fallbackError);
+      alert('复制失败，请手动复制');
+    }
+    document.body.removeChild(textArea);
   }
 }
 
@@ -227,8 +272,8 @@ async function showLeaderboard() {
     const data = await response.json();
     renderLeaderboard(data.leaderboard);
   } catch (error) {
-    console.error('鑾峰彇鎺掕姒滃け璐?', error);
-    leaderboardList.innerHTML = '<li>鍔犺浇鎺掕姒滃け璐?/li>';
+    console.error('获取排行榜失败:', error);
+    leaderboardList.innerHTML = '<li>加载排行榜失败</li>';
   }
   
   leaderboardModal.classList.remove('hidden');
@@ -236,7 +281,7 @@ async function showLeaderboard() {
 
 function renderLeaderboard(leaderboard) {
   if (!leaderboard || leaderboard.length === 0) {
-    leaderboardList.innerHTML = '<li class="empty-message">鏆傛棤璁板綍锛屽揩鏉ユ寫鎴樺惂锛?/li>';
+    leaderboardList.innerHTML = '<li class="empty-message">暂无记录，快来挑战吧！</li>';
     return;
   }
 
@@ -272,5 +317,6 @@ closeLeaderboardBtn.addEventListener('click', () => {
   leaderboardModal.classList.add('hidden');
 });
 submitScoreBtn.addEventListener('click', submitScore);
+shareBtn.addEventListener('click', shareScore);
 
 initGame();
